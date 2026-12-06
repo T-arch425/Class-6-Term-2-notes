@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>Notes Controller App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      padding: 20px 16px 50px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h1, h2 {
+      color: #e5c158;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 1.65rem; text-transform: uppercase; letter-spacing: 0.6px; }
+    .subtitle { text-align: center; font-size: 0.88rem; color: #bbbbbb; margin-bottom: 20px; }
+
+    .card {
+      background-color: #111111;
+      border: 1.5px solid #d4af37;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      color: #e5c158;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+    label:first-child { margin-top: 0; }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1.5px solid #d4af37;
+      background-color: #000000;
+      color: #ffffff;
+      font-size: 1rem;
+    }
+
+    .photo-box {
+      border: 2px dashed #d4af37;
+      border-radius: 12px;
+      padding: 22px 14px;
+      text-align: center;
+      margin-top: 8px;
+      cursor: pointer;
+      background-color: #0a0a0a;
+    }
+    .photo-box input[type="file"] { display: none; }
+    .photo-count { color: #e5c158; font-weight: 700; margin-top: 8px; font-size: 0.95rem; }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .preview-grid img {
+      width: 100%;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #d4af37;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #f3d066, #c59b27);
+      color: #000000;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 16px;
+      box-shadow: 0 4px 16px rgba(212, 175, 55, 0.35);
+    }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #d4af37;
+      background: transparent;
+      color: #e5c158;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    #status-log {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background-color: #0c0c0c;
+      border: 1px solid #d4af37;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      display: none;
+    }
+    details summary {
+      color: #e5c158;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Notes Controller App</h1>
+  <p class="subtitle">Snap notebook photos &amp; publish updates to your shared link</p>
+
+  <!-- One-Time Setup Card -->
+  <div class="card">
+    <details id="setup-drawer">
+      <summary>⚙️ One-Time Setup (API Keys &amp; Website Link)</summary>
+      <label>1. Gemini API Key (from Google AI Studio)</label>
+      <input type="password" id="gemini-key" placeholder="AIzaSy..." />
+
+      <label>2. GitHub Personal Access Token</label>
+      <input type="password" id="github-token" placeholder="github_pat_..." />
+
+      <label>3. GitHub Username / Repo Name</label>
+      <input type="text" id="github-repo" placeholder="username/class6-notes" />
+
+      <label>4. File Path in Repo</label>
+      <input type="text" id="github-path" value="index.html" />
+
+      <button class="btn-secondary" onclick="saveSettings()">Save Settings on This Phone</button>
+    </details>
+  </div>
+
+  <!-- Upload & Update Card -->
+  <div class="card">
+    <h2>Update Recent Notes</h2>
+
+    <label>Select Subject</label>
+    <select id="subject-select">
+      <option value="history">History</option>
+      <option value="civics">Civics</option>
+      <option value="geography">Geography</option>
+      <option value="chemistry">Science — Chemistry</option>
+      <option value="physics">Science — Physics</option>
+      <option value="biology">Science — Biology</option>
+      <option value="hindi">Hindi</option>
+      <option value="marathi">Marathi</option>
+      <option value="literature">Literature</option>
+      <option value="language">Language</option>
+      <option value="computers">Computers</option>
+    </select>
+
+    <label>Chapter / Topic Heading</label>
+    <input type="text" id="chapter-title" placeholder="e.g., Ch-11: Gupta Empire" />
+
+    <label>Select or Take Notebook Photos</label>
+    <label class="photo-box" for="photo-input">
+      <div style="font-size:2rem;">📸</div>
+      <div>Tap to Open Camera or Gallery</div>
+      <div class="photo-count" id="photo-count">0 photos selected</div>
+      <input type="file" id="photo-input" accept="image/*" multiple onchange="handlePhotos(this.files)" />
+    </label>
+
+    <div class="preview-grid" id="preview-grid"></div>
+
+    <button class="btn-primary" id="update-btn" onclick="convertAndPublish()">
+      ✨ Update &amp; Publish to Website
+    </button>
+
+    <div id="status-log"></div>
+  </div>
+
+  <script>
+    let selectedFiles = [];
+
+    // Load saved credentials on startup
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('gemini-key').value = localStorage.getItem('gemini_key') || '';
+      document.getElementById('github-token').value = localStorage.getItem('github_token') || '';
+      document.getElementById('github-repo').value = localStorage.getItem('github_repo') || '';
+      document.getElementById('github-path').value = localStorage.getItem('github_path') || 'index.html';
+
+      if (!localStorage.getItem('gemini_key')) {
+        document.getElementById('setup-drawer').open = true;
+      }
+    });
+
+    function saveSettings() {
+      localStorage.setItem('gemini_key', document.getElementById('gemini-key').value.trim());
+      localStorage.setItem('github_token', document.getElementById('github-token').value.trim());
+      localStorage.setItem('github_repo', document.getElementById('github-repo').value.trim());
+      localStorage.setItem('github_path', document.getElementById('github-path').value.trim() || 'index.html');
+      logStatus('✓ Settings saved securely on this phone.');
+      document.getElementById('setup-drawer').open = false;
+    }
+
+    function logStatus(msg) {
+      const box = document.getElementById('status-log');
+      box.style.display = 'block';
+      box.textContent = msg;
+    }
+
+    function handlePhotos(files) {
+      selectedFiles = Array.from(files);
+      document.getElementById('photo-count').textContent = `${selectedFiles.length} photo(s) selected`;
+      const grid = document.getElementById('preview-grid');
+      grid.innerHTML = '';
+      selectedFiles.forEach(file => {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        grid.appendChild(img);
+      });
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function convertAndPublish() {
+      const geminiKey = localStorage.getItem('gemini_key');
+      const ghToken = localStorage.getItem('github_token');
+      const ghRepo = localStorage.getItem('github_repo');
+      const ghPath = localStorage.getItem('github_path') || 'index.html';
+      const subject = document.getElementById('subject-select').value;
+      const chapterTitle = document.getElementById('chapter-title').value.trim();
+
+      if (!geminiKey || !ghToken || !ghRepo) {
+        logStatus('⚠️ Please open One-Time Setup above and save your API keys first.');
+        document.getElementById('setup-drawer').open = true;
+        return;
+      }
+      if (!chapterTitle || selectedFiles.length === 0) {
+        logStatus('⚠️ Please enter a Chapter Heading and select at least 1 photo.');
+        return;
+      }
+
+      const btn = document.getElementById('update-btn');
+      btn.disabled = true;
+
+      try {
+        logStatus(`⏳ Step 1/3: Converting ${selectedFiles.length} photo(s) into formatted notes...`);
+
+        const imageParts = [];
+        for (const file of selectedFiles) {
+          const base64Data = await fileToBase64(file);
+          imageParts.push({
+            inlineData: { mimeType: file.type || 'image/jpeg', data: base64Data }
+          });
+        }
+
+        const promptText = `Transcribe all handwritten notes from these images accurately.
+Rules:
+1. Ignore red-pen teacher remarks, dates, and signatures.
+2. Correct spelling errors while keeping exact meaning.
+3. Return ONLY clean HTML inner content (using <h3>, <div class="qa-item"><p class="qa-q">...</p><p>...</p></div>, <ul>, <ol>, or <table>) with NO markdown code fences and NO outer <html> or <body> tags.
+4. Keep diagrams as clean inline <svg class="note-diagram"> or structured tables.`;
+
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }, ...imageParts] }]
+            })
+          }
+        );
+
+        const geminiData = await geminiRes.json();
+        if (!geminiRes.ok) throw new Error(geminiData.error?.message || 'Gemini transcription failed');
+
+        let transcribedHtml = geminiData.candidates[0].content.parts[0].text
+          .replace(/^```html\s*/i, '')
+          .replace(/```\s*$/i, '')
+          .trim();
+
+        logStatus('⏳ Step 2/3: Downloading current website file from GitHub...');
+
+        const apiUrl = `https://api.github.com/repos/${ghRepo}/contents/${ghPath}`;
+        const fileRes = await fetch(apiUrl, {
+          headers: { 'Authorization': `Bearer ${ghToken}`, 'Accept': 'application/vnd.github+json' }
+        });
+        const fileJson = await fileRes.json();
+        if (!fileRes.ok) throw new Error(fileJson.message || 'Could not fetch website from GitHub');
+
+        const currentHtml = decodeURIComponent(escape(atob(fileJson.content.replace(/\n/g, ''))));
+        const chapterId = `${subject}-${Date.now()}`;
+
+        const newIndexItem = `<li><a href="#${chapterId}">${chapterTitle}</a></li>\n        <!-- INDEX-ANCHOR:${subject} -->`;
+        const newChapterBlock = `
+    <div class="chapter-block" id="${chapterId}">
+      <h2>${chapterTitle}</h2>
+      ${transcribedHtml}
+      <a href="#${subject}-view" class="back-to-top">↑ Back to Top</a>
+    </div>
+    <!-- CONTENT-ANCHOR:${subject} -->`;
+
+        let updatedHtml = currentHtml
+          .replace(`<!-- INDEX-ANCHOR:${subject} -->`, newIndexItem)
+          .replace(`<!-- CONTENT-ANCHOR:${subject} -->`, newChapterBlock);
+
+        const todayStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        updatedHtml = updatedHtml.replace(/Last Updated: [^<]+/, `Last Updated: ${todayStr}`);
+
+        logStatus('⏳ Step 3/3: Publishing updated notes to live link...');
+
+        const encodedContent = btoa(unescape(encodeURIComponent(updatedHtml)));
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${ghToken}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: `Add ${chapterTitle} to ${subject}`,
+            content: encodedContent,
+            sha: fileJson.sha
+          })
+        });
+
+        if (!putRes.ok) {
+          const putErr = await putRes.json();
+          throw new Error(putErr.message || 'Failed to publish to GitHub');
+        }
+
+        logStatus(`✅ Done! "${chapterTitle}" is now live.\n\nTell your friends to tap "Get Latest Notes" on the website in ~30 seconds to load it.`);
+        selectedFiles = [];
+        document.getElementById('preview-grid').innerHTML = '';
+        document.getElementById('chapter-title').value = '';
+        document.getElementById('photo-count').textContent = '0 photos selected';
+
+      } catch (err) {
+        logStatus('❌ Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
